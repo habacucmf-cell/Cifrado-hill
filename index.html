@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cifrado Hill - Tecnológico de Software</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #50e3c2;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --error-color: #e74c3c;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .background-shapes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #ece9e6 0%, #ffffff 100%);
+            z-index: -1;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 { margin: 0; color: var(--primary-color); }
+        .subtitle { color: #777; margin-top: 5px; font-size: 0.9rem; }
+
+        .section { margin-bottom: 1.5rem; }
+        
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+        
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box; 
+            height: 80px;
+        }
+
+        .char-count { text-align: right; font-size: 0.8rem; color: #888; margin-top: 4px; }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 500px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+
+        .matriz-display {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            text-align: center;
+            letter-spacing: 2px;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .matriz-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .matriz-input input {
+            width: 100%;
+            padding: 10px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box; /* Importante para que no se salga */
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn-encrypt { background: var(--primary-color); color: white; }
+        .btn-decrypt { background: var(--secondary-color); color: #005f60; }
+
+        .resultado-box {
+            background: #e8f4fd;
+            padding: 15px;
+            border-radius: 8px;
+            min-height: 40px;
+            word-break: break-all;
+            font-weight: 500;
+        }
+
+        .resultado-box.error {
+            background: #fde8e8;
+            color: var(--error-color);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 2rem;
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+        
+        .credits p { margin: 2px 0; }
+        .separator { height: 1px; background: #eee; margin: 10px auto; width: 50%; }
+
+    </style>
+</head>
+<body>
+    <div class="background-shapes"></div>
+    
+    <div class="container fade-in">
+        <header>
+            <h1>Cifrado Hill</h1>
+            <p class="subtitle">Herramienta de Criptografía Lineal</p>
+        </header>
+        
+        <div class="section">
+            <label for="mensaje">Mensaje (máx. 30 caracteres)</label>
+            <textarea id="mensaje" maxlength="30" placeholder="Escribe tu mensaje aquí..."></textarea>
+            <div class="char-count">0/30</div>
+        </div>
+
+        <div class="grid-layout">
+            <div class="section">
+                <h3>Matriz Numérica</h3>
+                <div id="matrizMensaje" class="matriz-display">Esperando entrada...</div>
+            </div>
+
+            <div class="section">
+                <h3>Matriz Clave (2x2)</h3>
+                <div class="matriz-input">
+                    <input type="number" id="k11" placeholder="a" value="3">
+                    <input type="number" id="k12" placeholder="b" value="3">
+                    <input type="number" id="k21" placeholder="c" value="2">
+                    <input type="number" id="k22" placeholder="d" value="5">
+                </div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button id="encriptar" class="btn btn-encrypt">Encriptar</button>
+            <button id="desencriptar" class="btn btn-decrypt">Desencriptar</button>
+        </div>
+
+        <div class="section">
+            <h3>Resultado</h3>
+            <div id="resultado" class="resultado-box">...</div>
+        </div>
+
+        <footer>
+            <div class="credits">
+                <p><strong>Tecnológico de Software</strong></p>
+                <p>Fundamentos de Álgebra</p>
+                <div class="separator"></div>
+                <p>Jorge Pedrozo</p>
+                <p>David Habacuc Mandujano Franco</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mensaje = document.getElementById('mensaje');
+            const charCount = document.querySelector('.char-count');
+            const matrizMensaje = document.getElementById('matrizMensaje');
+            const k11 = document.getElementById('k11');
+            const k12 = document.getElementById('k12');
+            const k21 = document.getElementById('k21');
+            const k22 = document.getElementById('k22');
+            const btnEncriptar = document.getElementById('encriptar');
+            const btnDesencriptar = document.getElementById('desencriptar');
+            const resultado = document.getElementById('resultado');
+
+            // ============ UTILIDADES MATEMÁTICAS ============
+
+            function mod(n, m) {
+                return ((n % m) + m) % m;
+            }
+
+            function det2x2(mat) {
+                return mod(mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0], 26);
+            }
+
+            function inversoMod26(a) {
+                a = mod(a, 26);
+                for (let i = 1; i < 26; i++) {
+                    if (mod(a * i, 26) === 1) return i;
+                }
+                return null;
+            }
+
+            function matrizInversa(key) {
+                const det = det2x2(key);
+                const detInv = inversoMod26(det);
+                if (detInv === null) return null;
+
+                const a = key[0][0], b = key[0][1];
+                const c = key[1][0], d = key[1][1];
+
+                // Inversa 2x2: (1/det) * [[d, -b], [-c, a]] mod 26
+                return [
+                    [mod(detInv * d, 26), mod(detInv * -b, 26)],
+                    [mod(detInv * -c, 26), mod(detInv * a, 26)]
+                ];
+            }
+
+            // Hace que la clave SIEMPRE sea invertible módulo 26
+            function hacerClaveInvertible(key) {
+                // Normalizar elementos a 0..25
+                let a = mod(key[0][0], 26);
+                let b = mod(key[0][1], 26);
+                let c = mod(key[1][0], 26);
+                let d = mod(key[1][1], 26);
+
+                let base = [
+                    [a, b],
+                    [c, d]
+                ];
+
+                if (inversoMod26(det2x2(base)) !== null) {
+                    return base;
+                }
+
+                // Estrategia de corrección: Ajustar ligeramente los valores hasta encontrar determinante coprimo con 26
+                const variaciones = [
+                    (v) => mod(v + 1, 26),
+                    (v) => mod(v - 1, 26)
+                ];
+
+                // Intentar ajustar d, c, b, a en orden
+                for (let delta = 1; delta < 26; delta++) {
+                    let d2 = mod(d + delta, 26);
+                    let k = [[a, b], [c, d2]];
+                    if (inversoMod26(det2x2(k)) !== null) return k;
+                }
+                
+                // Si nada funcionó (caso ultra raro), usar una clave fija válida por defecto
+                return [
+                    [3, 3],
+                    [2, 5]
+                ];
+            }
+
+            // ============ LÓGICA DE INTERFAZ ============
+
+            // Actualizar contador de caracteres
+            mensaje.addEventListener('input', () => {
+                const len = mensaje.value.length;
+                charCount.textContent = `${len}/30`;
+                mostrarMatrizMensaje();
+            });
+
+            // Mostrar matriz del mensaje (solo letras, sin espacios)
+            function mostrarMatrizMensaje() {
+                const texto = mensaje.value.toUpperCase().replace(/[^A-Z]/g, '');
+                
+                if (texto.length === 0) {
+                    matrizMensaje.textContent = 'Escribe un mensaje...';
+                    return;
+                }
+                
+                const valores = texto.split('').map(char => char.charCodeAt(0) - 65);
+                
+                // Agrupar en pares
+                let matriz = '[';
+                for (let i = 0; i < valores.length; i += 2) {
+                    if (i > 0) matriz += ' ';
+                    const v1 = valores[i];
+                    const v2 = (i + 1 < valores.length) ? valores[i + 1] : 23; // padding con 'X' (23)
+                    matriz += `[${v1}, ${v2}]`;
+                }
+                matriz += ']';
+                
+                matrizMensaje.textContent = matriz;
+            }
+
+            // ============ ENCRIPTAR ============
+
+            btnEncriptar.addEventListener('click', () => {
+                resultado.classList.remove('error');
+
+                let key = [
+                    [parseInt(k11.value) || 0, parseInt(k12.value) || 0],
+                    [parseInt(k21.value) || 0, parseInt(k22.value) || 0]
+                ];
+
+                key = hacerClaveInvertible(key);
+                
+                // Actualizar inputs con la clave corregida si cambió (opcional, visual)
+                // k11.value = key[0][0]; k12.value = key[0][1]; ...
+
+                const textoOriginal = mensaje.value.toUpperCase();
+                const soloLetras = textoOriginal.replace(/[^A-Z]/g, '');
+                
+                if (soloLetras.length === 0) {
+                    resultado.textContent = 'Error: Ingresa letras válidas (A-Z)';
+                    resultado.classList.add('error');
+                    return;
+                }
+                
+                let numeros = soloLetras.split('').map(char => char.charCodeAt(0) - 65);
+                
+                // Padding si es impar
+                if (numeros.length % 2 !== 0) {
+                    numeros.push(23); // 'X'
+                }
+                
+                let encriptadoSoloLetras = '';
+                for (let i = 0; i < numeros.length; i += 2) {
+                    const v1 = numeros[i];
+                    const v2 = numeros[i + 1];
+                    
+                    const c1 = mod(key[0][0] * v1 + key[0][1] * v2, 26);
+                    const c2 = mod(key[1][0] * v1 + key[1][1] * v2, 26);
+                    
+                    encriptadoSoloLetras += String.fromCharCode(65 + c1);
+                    encriptadoSoloLetras += String.fromCharCode(65 + c2);
+                }
+
+                // Reconstruir texto
+                let idx = 0;
+                let encriptadoConEspacios = '';
+                for (let ch of textoOriginal) {
+                    const isLetter = ch >= 'A' && ch <= 'Z';
+                    if (isLetter) {
+                        encriptadoConEspacios += encriptadoSoloLetras[idx++] || '';
+                    } else {
+                        encriptadoConEspacios += ch;
+                    }
+                }
+                if (idx < encriptadoSoloLetras.length) {
+                    encriptadoConEspacios += encriptadoSoloLetras.slice(idx);
+                }
+                
+                resultado.textContent = encriptadoConEspacios;
+            });
+
+            // ============ DESENCRIPTAR ============
+
+            btnDesencriptar.addEventListener('click', () => {
+                resultado.classList.remove('error');
+
+                let key = [
+                    [parseInt(k11.value) || 0, parseInt(k12.value) || 0],
+                    [parseInt(k21.value) || 0, parseInt(k22.value) || 0]
+                ];
+
+                key = hacerClaveInvertible(key);
+                const invKey = matrizInversa(key);
+
+                if (!invKey) {
+                    resultado.textContent = 'Error: Clave no válida';
+                    resultado.classList.add('error');
+                    return;
+                }
+
+                const textoCifradoConEspacios = resultado.textContent.toUpperCase();
+                const soloLetrasCifradas = textoCifradoConEspacios.replace(/[^A-Z]/g, '');
+
+                if (soloLetrasCifradas.length === 0) {
+                    resultado.textContent = 'Error: No hay texto cifrado para desencriptar';
+                    resultado.classList.add('error');
+                    return;
+                }
+
+                let numeros = soloLetrasCifradas.split('').map(c => c.charCodeAt(0) - 65);
+                let textoPlanoSoloLetras = '';
+
+                for (let i = 0; i < numeros.length; i += 2) {
+                    if (i + 1 >= numeros.length) break;
+                    const c1 = numeros[i];
+                    const c2 = numeros[i + 1];
+
+                    const p1 = mod(invKey[0][0] * c1 + invKey[0][1] * c2, 26);
+                    const p2 = mod(invKey[1][0] * c1 + invKey[1][1] * c2, 26);
+
+                    textoPlanoSoloLetras += String.fromCharCode(65 + p1);
+                    textoPlanoSoloLetras += String.fromCharCode(65 + p2);
+                }
+
+                let idx = 0;
+                let textoPlanoConEspacios = '';
+                for (let ch of textoCifradoConEspacios) {
+                    const isLetter = ch >= 'A' && ch <= 'Z';
+                    if (isLetter && idx < textoPlanoSoloLetras.length) {
+                        textoPlanoConEspacios += textoPlanoSoloLetras[idx++] || '';
+                    } else {
+                        textoPlanoConEspacios += ch;
+                    }
+                }
+
+                if (textoPlanoConEspacios.endsWith('X')) {
+                    textoPlanoConEspacios = textoPlanoConEspacios.slice(0, -1);
+                }
+
+                resultado.textContent = textoPlanoConEspacios;
+            });
+        });
+    </script>
+</body>
+</html>
